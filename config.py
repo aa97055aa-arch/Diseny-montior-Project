@@ -42,7 +42,8 @@ PTT_BOARDS = [
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 TAVILY_API_KEY = os.getenv("TAVILY_API_KEY", "")
 APFY_TOKEN = os.getenv("APIFY_TOKEN", "")
-LINE_NOTIFY_TOKEN = os.getenv("LINE_NOTIFY_TOKEN", "")
+LINE_CHANNEL_ACCESS_TOKEN = os.getenv("LINE_CHANNEL_ACCESS_TOKEN", "")
+LINE_USER_ID = os.getenv("LINE_USER_ID", "")
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "")
 
@@ -68,7 +69,8 @@ def check_api_keys():
         "Gemini API Key": bool(GEMINI_API_KEY and GEMINI_API_KEY != "your_gemini_api_key_here"),
         "Tavily API Key": bool(TAVILY_API_KEY and TAVILY_API_KEY != "your_tavily_api_key_here"),
         "Apify Token": bool(APFY_TOKEN and APFY_TOKEN != "your_apify_token_here"),
-        "Line Notify Token": bool(LINE_NOTIFY_TOKEN and LINE_NOTIFY_TOKEN != "your_line_notify_token_here"),
+        "LINE Channel Token": bool(LINE_CHANNEL_ACCESS_TOKEN and LINE_CHANNEL_ACCESS_TOKEN != "your_line_channel_access_token_here"),
+        "LINE User ID": bool(LINE_USER_ID and LINE_USER_ID != "your_line_user_id_here"),
         "Telegram Bot Token": bool(TELEGRAM_BOT_TOKEN and TELEGRAM_BOT_TOKEN != "your_telegram_bot_token_here"),
     }
 
