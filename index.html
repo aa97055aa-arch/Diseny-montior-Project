@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Disney+ 品牌輿情監控儀表板</title>
+    <!-- 引入 Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- 引入 Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        :root {
+            --bg-color: #0f172a; /* Slate 900 */
+            --glass-bg: rgba(30, 41, 59, 0.7); /* Slate 800 with opacity */
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --primary: #3b82f6; /* Blue 500 */
+            --positive: #10b981; /* Emerald 500 */
+            --negative: #ef4444; /* Red 500 */
+            --neutral: #64748b; /* Slate 500 */
+            --text-main: #f8fafc; /* Slate 50 */
+            --text-muted: #cbd5e1; /* Slate 300 */
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 2rem;
+            line-height: 1.6;
+        }
+
+        /* 背景微光動畫 */
+        .ambient-light {
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 50% 50%, rgba(59, 130, 246, 0.1) 0%, transparent 50%);
+            z-index: -1;
+            pointer-events: none;
+            animation: pulse 15s ease-in-out infinite alternate;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.1); }
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+            animation: fadeInDown 0.8s ease-out;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(to right, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        /* 網格佈局 */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 1.5rem;
+        }
+
+        /* Glassmorphism 卡片 */
+        .card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            animation: fadeIn 0.8s ease-out backwards;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2), 0 4px 6px -2px rgba(0, 0, 0, 0.1);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .col-span-12 { grid-column: span 12; }
+        .col-span-4 { grid-column: span 12; } /* 手機優先 */
+        .col-span-8 { grid-column: span 12; } /* 手機優先 */
+
+        @media (min-width: 768px) {
+            .col-span-4 { grid-column: span 4; }
+            .col-span-8 { grid-column: span 8; }
+        }
+
+        h2 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: #e2e8f0;
+        }
+
+        /* 數據卡片 */
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 1rem;
+            text-align: center;
+        }
+
+        .stat-box {
+            background: rgba(255,255,255,0.03);
+            border-radius: 0.5rem;
+            padding: 1rem;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        /* 重點總結文字 */
+        .summary-text {
+            font-size: 1.1rem;
+            line-height: 1.8;
+            color: #cbd5e1;
+        }
+
+        /* 列表樣式 */
+        .event-list {
+            list-style: none;
+        }
+
+        .event-item {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 0.75rem;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border-left: 4px solid var(--primary);
+        }
+
+        .event-item.alert {
+            border-left-color: var(--negative);
+        }
+
+        /* Loading */
+        #loading {
+            text-align: center;
+            font-size: 1.2rem;
+            color: var(--primary);
+            margin-top: 5rem;
+        }
+
+        .error-message {
+            background: rgba(239, 68, 68, 0.1);
+            color: #ef4444;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            border: 1px solid #ef4444;
+            text-align: center;
+            margin-top: 2rem;
+        }
+
+        /* 動畫 */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeInDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* 圖表容器 */
+        .chart-container {
+            position: relative;
+            height: 250px;
+            width: 100%;
+        }
+
+    </style>
+</head>
+<body>
+    <div class="ambient-light"></div>
+    
+    <div class="container" id="app" style="display: none;">
+        <header>
+            <h1>Disney+ 品牌輿情監控儀表板</h1>
+            <p class="subtitle">今日分析報告 <span id="report-date" style="color:#fff; font-weight:600;"></span></p>
+        </header>
+
+        <div class="grid">
+            <!-- 關鍵指標 -->
+            <div class="card col-span-12" style="animation-delay: 0.1s;">
+                <h2>📊 數據概覽</h2>
+                <div class="stat-grid">
+                    <div class="stat-box">
+                        <div class="stat-value" id="total-articles">0</div>
+                        <div class="stat-label">總分析聲量</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="pos-count" style="color: var(--positive);">0</div>
+                        <div class="stat-label">正面討論</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="neu-count" style="color: var(--neutral);">0</div>
+                        <div class="stat-label">中立討論</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="neg-count" style="color: var(--negative);">0</div>
+                        <div class="stat-label">負面討論</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AI 總結 -->
+            <div class="card col-span-8" style="animation-delay: 0.2s;">
+                <h2>🤖 AI 綜合評價總結</h2>
+                <div class="summary-text" id="overall-summary">
+                    <!-- 載入中... -->
+                </div>
+            </div>
+
+            <!-- 情緒圖表 -->
+            <div class="card col-span-4" style="animation-delay: 0.3s;">
+                <h2>聲量情緒分佈</h2>
+                <div class="chart-container">
+                    <canvas id="sentimentChart"></canvas>
+                </div>
+            </div>
+
+            <!-- 關鍵活動/事件 -->
+            <div class="card col-span-12" style="animation-delay: 0.4s;" id="events-card">
+                <h2>🎯 近期關鍵活動與事件</h2>
+                <ul class="event-list" id="events-list">
+                    <!-- Javascript 生成 -->
+                </ul>
+            </div>
+            
+            <!-- 異常警報 -->
+            <div class="card col-span-12" style="animation-delay: 0.5s; display: none; border: 1px solid var(--negative);" id="alerts-card">
+                <h2 style="color: var(--negative);">⚠️ 重大異常/公關危機警報</h2>
+                <ul class="event-list" id="alerts-list">
+                    <!-- Javascript 生成 -->
+                </ul>
+            </div>
+
+        </div>
+    </div>
+
+    <div id="loading">載入資料中，請稍候...</div>
+    <div id="error-box" style="display: none;" class="container"></div>
+
+    <!-- 透過 script 引入本地的 JS 變數（從 main.py 產出的 latest_analysis.js 檔案），徹底解決本機端 CORS 阻擋讀取資料的問題 -->
+    <script src="data/latest_analysis.js"></script>
+
+    <script>
+        function loadDashboard() {
+            try {
+                if (typeof dashboardData === 'undefined') {
+                    throw new Error('找不到分析資料 (dashboardData 未定義)。請確認是否有執行 main.py 以產出 latest_analysis.js。');
+                }
+                
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('app').style.display = 'block';
+
+                renderDashboard(dashboardData);
+            } catch (error) {
+                console.error('載入失敗:', error);
+                document.getElementById('loading').style.display = 'none';
+                const errorBox = document.getElementById('error-box');
+                errorBox.style.display = 'block';
+                errorBox.innerHTML = `
+                    <div class="error-message">
+                        <h3>讀取資料失敗</h3>
+                        <p>${error.message}</p>
+                        <p style="margin-top: 10px; font-size: 0.9em;">提示：如果一直出現此錯誤，請在終端機執行一次 <code>python main.py --demo</code> 來重新生成報告檔案。</p>
+                    </div>`;
+            }
+        }
+
+        function renderDashboard(data) {
+            // 基本資料填寫
+            document.getElementById('report-date').innerText = data.analysis_date || "未知日期";
+            document.getElementById('total-articles').innerText = data.total_articles || 0;
+            
+            const pos = data.sentiment_distribution?.positive || 0;
+            const neu = data.sentiment_distribution?.neutral || 0;
+            const neg = data.sentiment_distribution?.negative || 0;
+
+            document.getElementById('pos-count').innerText = pos;
+            document.getElementById('neu-count').innerText = neu;
+            document.getElementById('neg-count').innerText = neg;
+
+            document.getElementById('overall-summary').innerText = data.overall_summary || "目前沒有總結資訊。";
+
+            // 繪製 Chart.js 圓餅圖
+            const ctx = document.getElementById('sentimentChart').getContext('2d');
+            Chart.defaults.color = '#cbd5e1';
+            Chart.defaults.font.family = "'Inter', sans-serif";
+            
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['正面', '中立', '負面'],
+                    datasets: [{
+                        data: [pos, neu, neg],
+                        backgroundColor: [
+                            'rgba(16, 185, 129, 0.8)', // Emerald
+                            'rgba(100, 116, 139, 0.8)', // Slate
+                            'rgba(239, 68, 68, 0.8)'   // Red
+                        ],
+                        borderColor: [
+                            'rgba(16, 185, 129, 1)',
+                            'rgba(100, 116, 139, 1)',
+                            'rgba(239, 68, 68, 1)'
+                        ],
+                        borderWidth: 1,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    },
+                    cutout: '70%',
+                    animation: {
+                        animateScale: true,
+                        animateRotate: true
+                    }
+                }
+            });
+
+            // 渲染關鍵活動
+            const eventsList = document.getElementById('events-list');
+            if (data.key_events && data.key_events.length > 0) {
+                data.key_events.forEach(evt => {
+                    const li = document.createElement('li');
+                    li.className = 'event-item';
+                    li.innerHTML = `<strong>${evt}</strong>`;
+                    eventsList.appendChild(li);
+                });
+            } else {
+                eventsList.innerHTML = '<li class="event-item" style="border-left-color: var(--neutral);">近期無特別活動紀錄。</li>';
+            }
+
+            // 渲染警報
+            if (data.alerts && data.alerts.length > 0) {
+                const alertsCard = document.getElementById('alerts-card');
+                const alertsList = document.getElementById('alerts-list');
+                alertsCard.style.display = 'block';
+                data.alerts.forEach(al => {
+                    const li = document.createElement('li');
+                    li.className = 'event-item alert';
+                    li.innerHTML = `<strong>${al}</strong>`;
+                    alertsList.appendChild(li);
+                });
+            }
+        }
+
+        // 啟動載入
+        loadDashboard();
+    </script>
+</body>
+</html>

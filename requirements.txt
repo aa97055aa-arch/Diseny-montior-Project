@@ -1,0 +1,23 @@
+# Disney+ 品牌輿情監控系統 - 相依套件
+
+# 資料搜集
+requests>=2.31.0
+beautifulsoup4>=4.12.0
+feedparser>=6.0.0
+lxml>=5.0.0
+
+# AI 分析
+google-generativeai>=0.8.0
+
+# 儀表板
+streamlit>=1.38.0
+plotly>=5.22.0
+
+# 通知
+# (Line Notify 與 Telegram Bot 使用 requests 即可)
+
+# 排程
+apscheduler>=3.10.0
+
+# 工具
+python-dotenv>=1.0.0
